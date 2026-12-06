@@ -1,0 +1,57 @@
+// ====== TMDB AYARLARI ======
+// Settings → API → "API Read Access Token" değerini buraya yapıştır
+const TMDB_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIzMTg3Zjc2NTZkMmQyNWRiZjMxZWZjMTQwMzI2ZjlkMCIsIm5iZiI6MTc5NjU4OTQ1OS40OTksInN1YiI6IjZiMTVjNzkzZTIzNzVmMzI3NGQxMzFiZiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.1GwsrybmwqdV7nJ5cgkKUIbX1C2RgzQCwy3pzQlXHVc";
+
+const TMDB_BASE = "https://api.themoviedb.org/3";
+const TMDB_IMG = "https://image.tmdb.org/t/p/w342";
+
+// Tüm TMDB istekleri bu fonksiyondan geçer
+async function tmdb(yol) {
+    const cevap = await fetch(TMDB_BASE + yol, {
+        headers: {
+            Authorization: "Bearer " + TMDB_TOKEN,
+            accept: "application/json"
+        }
+    });
+    if (!cevap.ok) {
+        throw new Error("TMDB hatası: " + cevap.status);
+    }
+    return cevap.json();
+}
+
+// Tek bir film kartı oluşturur
+function filmKartiOlustur(film) {
+    const kart = document.createElement("a");
+    kart.className = "film-karti";
+    kart.href = "#"; // film detay sayfası hazır olunca burası değişecek
+    kart.dataset.id = film.id;
+
+    const poster = document.createElement("img");
+    poster.alt = film.title;
+    poster.loading = "lazy";
+    poster.src = film.poster_path
+        ? TMDB_IMG + film.poster_path
+        : "film.svg"; // posteri olmayan filmler için yedek görsel
+
+    const baslik = document.createElement("span");
+    baslik.className = "film-adi";
+    baslik.textContent = film.title;
+
+    const puan = document.createElement("span");
+    puan.className = "film-puani";
+    puan.textContent = film.vote_average
+        ? "★ " + film.vote_average.toFixed(1)
+        : "";
+
+    kart.append(poster, baslik, puan);
+    return kart;
+}
+
+// Verilen film listesini bir kutunun içine basar
+function filmleriGoster(kutuId, filmler) {
+    const kutu = document.getElementById(kutuId);
+    kutu.innerHTML = "";
+    filmler.forEach(function (film) {
+        kutu.appendChild(filmKartiOlustur(film));
+    });
+}
