@@ -1,0 +1,108 @@
+// ====== İZLEDİKLERİM SAYFASI ======
+// Giriş yapmadan film eklenemez
+if (!aktifKullanici()) {
+    document.querySelector("main").innerHTML =
+        '<section><h4><strong>İzlediklerim</strong></h4>' +
+        '<p class="bos-mesaj">Film ekleyebilmek için giriş yapmalısın. ' +
+        '<a href="girisyap.html">Giriş Yap</a> | <a href="uyeol.html">Üye Ol</a></p></section>';
+    throw new Error("Giriş yapılmadı"); // sayfanın geri kalan kodu çalışmasın
+}
+const aramaKutusu = document.getElementById("filmAra");
+const sonucKutusu = document.getElementById("aramaSonuclari");
+const listeKutusu = document.getElementById("izlenenListe");
+const sayac = document.getElementById("izlenenSayisi");
+
+let aramaZamanlayici;
+
+aramaKutusu.addEventListener("input", function () {
+    clearTimeout(aramaZamanlayici);
+    const sorgu = aramaKutusu.value.trim();
+    if (sorgu.length < 2) {
+        sonucKutusu.innerHTML = "";
+        return;
+    }
+    // Her tuşta değil, yazmayı bırakınca ara
+    aramaZamanlayici = setTimeout(function () { filmAra(sorgu); }, 400);
+});
+
+function filmAra(sorgu) {
+    tmdb("/search/movie?language=tr-TR&query=" + encodeURIComponent(sorgu))
+        .then(function (veri) {
+            sonuclariGoster(veri.results.slice(0, 8));
+        })
+        .catch(function () {
+            sonucKutusu.innerHTML = "<p>Arama başarısız oldu.</p>";
+        });
+}
+
+function sonuclariGoster(filmler) {
+    sonucKutusu.innerHTML = "";
+    if (filmler.length === 0) {
+        sonucKutusu.innerHTML = '<p class="bos-mesaj">Film bulunamadı.</p>';
+        return;
+    }
+    filmler.forEach(function (film) {
+        const satir = document.createElement("div");
+        satir.className = "arama-satiri";
+
+        const resim = document.createElement("img");
+        resim.src = film.poster_path ? TMDB_IMG + film.poster_path : "film.svg";
+        resim.alt = film.title;
+
+        const bilgi = document.createElement("div");
+        bilgi.className = "arama-bilgi";
+        const yil = film.release_date ? " (" + film.release_date.slice(0, 4) + ")" : "";
+        bilgi.innerHTML = "<strong></strong>";
+        bilgi.firstChild.textContent = film.title + yil;
+
+        const ekleBtn = document.createElement("button");
+        ekleBtn.className = "ekle-btn";
+        ekleBtn.textContent = izlenenBul(film.id) ? "Düzenle" : "İzledim";
+        ekleBtn.addEventListener("click", function () {
+            izledimPenceresiAc(film, function () {
+                listeyiYenile();
+                ekleBtn.textContent = "Düzenle";
+            });
+        });
+
+        satir.append(resim, bilgi, ekleBtn);
+        sonucKutusu.appendChild(satir);
+    });
+}
+
+function listeyiYenile() {
+    const liste = izlenenleriGetir();
+    sayac.textContent = liste.length;
+    listeKutusu.innerHTML = "";
+
+    if (liste.length === 0) {
+        listeKutusu.innerHTML = '<p class="bos-mesaj">Henüz film eklemedin. Yukarıdan arayıp ekleyebilirsin.</p>';
+        return;
+    }
+
+    liste.forEach(function (film) {
+        const sarmal = document.createElement("div");
+        sarmal.className = "izlenen-sarmal";
+
+        const sil = document.createElement("button");
+        sil.className = "sil-btn";
+        sil.title = "Listeden kaldır";
+        sil.textContent = "×";
+        sil.addEventListener("click", function () {
+            izlenenSil(film.id);
+            listeyiYenile();
+        });
+
+        const duzenle = document.createElement("button");
+        duzenle.className = "duzenle-btn";
+        duzenle.textContent = "Puan / Yorum Düzenle";
+        duzenle.addEventListener("click", function () {
+            izledimPenceresiAc(film, listeyiYenile);
+        });
+
+        sarmal.append(izlenenKartiOlustur(film), duzenle, sil);
+        listeKutusu.appendChild(sarmal);
+    });
+}
+
+listeyiYenile();
