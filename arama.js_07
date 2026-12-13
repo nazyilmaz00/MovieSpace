@@ -1,0 +1,75 @@
+// ====== ÜST MENÜDEKİ FİLM ARAMA ======
+(function () {
+    const girdi = document.getElementById("searchInput");
+    if (!girdi) return;
+
+    const kutu = document.createElement("div");
+    kutu.className = "arama-acilir";
+    kutu.style.display = "none";
+    girdi.parentNode.appendChild(kutu);
+    girdi.autocomplete = "off";
+
+    let zamanlayici;
+    let sonSorgu = "";
+
+    girdi.addEventListener("input", function () {
+        clearTimeout(zamanlayici);
+        const sorgu = girdi.value.trim();
+        sonSorgu = sorgu;
+        if (sorgu.length < 2) {
+            kutu.style.display = "none";
+            return;
+        }
+        zamanlayici = setTimeout(function () { ara(sorgu); }, 350);
+    });
+
+    function ara(sorgu) {
+        tmdb("/search/movie?language=tr-TR&query=" + encodeURIComponent(sorgu))
+            .then(function (veri) {
+                if (sorgu !== sonSorgu) return; // eski cevabı yoksay
+                goster(veri.results.slice(0, 7));
+            })
+            .catch(function () {
+                kutu.innerHTML = '<div class="arama-yok">Arama başarısız oldu.</div>';
+                kutu.style.display = "block";
+            });
+    }
+
+    function goster(filmler) {
+        kutu.innerHTML = "";
+        if (filmler.length === 0) {
+            kutu.innerHTML = '<div class="arama-yok">Film bulunamadı.</div>';
+        }
+        filmler.forEach(function (f) {
+            const a = document.createElement("a");
+            a.className = "arama-oge";
+            a.href = "film.html?id=" + f.id;
+
+            const img = document.createElement("img");
+            img.src = f.poster_path ? "https://image.tmdb.org/t/p/w92" + f.poster_path : "film.svg";
+            img.alt = "";
+
+            const ad = document.createElement("span");
+            ad.textContent = f.title + (f.release_date ? " (" + f.release_date.slice(0, 4) + ")" : "");
+
+            a.append(img, ad);
+            kutu.appendChild(a);
+        });
+        kutu.style.display = "block";
+    }
+
+    // Dışarı tıklayınca kapat, kutuya dönünce tekrar aç
+    document.addEventListener("click", function (e) {
+        if (!girdi.parentNode.contains(e.target)) kutu.style.display = "none";
+    });
+    girdi.addEventListener("focus", function () {
+        if (kutu.children.length) kutu.style.display = "block";
+    });
+    girdi.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") kutu.style.display = "none";
+        if (e.key === "Enter") {
+            const ilk = kutu.querySelector(".arama-oge");
+            if (ilk) location.href = ilk.href;
+        }
+    });
+})();
