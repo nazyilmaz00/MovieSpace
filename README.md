@@ -6,7 +6,6 @@ Bu projede kullanıcıların izledikleri filmlerin değerlendirmesini yaptığı
 * HTML
 * CSS
 * JavaScript
-* Python
 * API (TMDB)
 
 ## Kurulum ve Çalıştırma
