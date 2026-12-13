@@ -1,0 +1,10 @@
+// ====== VİZYONDAKİLER ======
+tmdb("/movie/now_playing?language=tr-TR&region=TR&page=1")
+    .then(function (veri) {
+        filmleriGoster("vizyondakiFilmler", veri.results);
+    })
+    .catch(function (hata) {
+        console.error(hata);
+        document.getElementById("vizyondakiFilmler").innerHTML =
+            "<p>Filmler yüklenemedi. Lütfen daha sonra tekrar dene.</p>";
+    });
