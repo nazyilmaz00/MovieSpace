@@ -1,0 +1,66 @@
+// ====== ANA SAYFA: Son İzlediklerim + Öneriler ======
+(function () {
+    const izlenenler = izlenenleriGetir();
+
+    // --- Son izlediklerim (en fazla 3 film) ---
+    const sonKutu = document.getElementById("sonIzlenenler");
+    const son3 = izlenenler.slice(0, 3);
+    if (!aktifKullanici()) {
+        sonKutu.innerHTML = '<p class="bos-mesaj">Film ekleyip puanlamak için <a href="girisyap.html">giriş yap</a>.</p>';
+    } else if (son3.length === 0) {
+        sonKutu.innerHTML = '<p class="bos-mesaj">Henüz film eklemedin. <a href="izlediklerim.html">İzlediklerim</a> sayfasından ekleyebilirsin.</p>';
+    } else {
+        sonKutu.innerHTML = "";
+        son3.forEach(function (f) { sonKutu.appendChild(izlenenKartiOlustur(f)); });
+    }
+
+    // --- Öneriler ---
+    const onerKutu = document.getElementById("oneriler");
+    const izlenenIdler = izlenenler.map(function (f) { return f.id; });
+
+    function goster(filmler) {
+        const tekil = [];
+        const gorulen = {};
+        filmler.forEach(function (f) {
+            if (!gorulen[f.id] && izlenenIdler.indexOf(f.id) === -1) {
+                gorulen[f.id] = true;
+                tekil.push(f);
+            }
+        });
+        if (tekil.length === 0) {
+            onerKutu.innerHTML = '<p class="bos-mesaj">Şu an öneri bulunamadı.</p>';
+            return;
+        }
+        filmleriGoster("oneriler", tekil.slice(0, 15));
+    }
+
+    let istekler;
+    if (son3.length > 0) {
+        // Son izlenen filmlere benzer filmleri öner
+        istekler = son3.map(function (f) {
+            return tmdb("/movie/" + f.id + "/recommendations?language=tr-TR")
+                .then(function (v) { return v.results; })
+                .catch(function () { return []; });
+        });
+    } else {
+        // Hiç film yoksa en yüksek puanlıları öner
+        istekler = [tmdb("/movie/top_rated?language=tr-TR").then(function (v) { return v.results; })];
+    }
+
+    Promise.all(istekler)
+        .then(function (sonuclar) {
+            // Her listeden sırayla alarak karıştır
+            const karisik = [];
+            for (let i = 0; i < 20; i++) {
+                sonuclar.forEach(function (liste) { if (liste[i]) karisik.push(liste[i]); });
+            }
+            if (karisik.length === 0) {
+                return tmdb("/movie/top_rated?language=tr-TR").then(function (v) { goster(v.results); });
+            }
+            goster(karisik);
+        })
+        .catch(function (hata) {
+            console.error(hata);
+            onerKutu.innerHTML = "<p>Öneriler yüklenemedi.</p>";
+        });
+})();
