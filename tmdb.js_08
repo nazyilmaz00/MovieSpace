@@ -1,0 +1,97 @@
+// ====== TMDB AYARLARI ======
+// Settings → API → "API Read Access Token" değerini buraya yapıştır
+const TMDB_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIzMTg3Zjc2NTZkMmQyNWRiZjMxZWZjMTQwMzI2ZjlkMCIsIm5iZiI6MTc5NjU4OTQ1OS40OTksInN1YiI6IjZiMTVjNzkzZTIzNzVmMzI3NGQxMzFiZiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.1GwsrybmwqdV7nJ5cgkKUIbX1C2RgzQCwy3pzQlXHVc";
+
+const TMDB_BASE = "https://api.themoviedb.org/3";
+const TMDB_IMG = "https://image.tmdb.org/t/p/w342";
+
+// Tüm TMDB istekleri bu fonksiyondan geçer
+async function tmdb(yol) {
+    const cevap = await fetch(TMDB_BASE + yol, {
+        headers: {
+            Authorization: "Bearer " + TMDB_TOKEN,
+            accept: "application/json"
+        }
+    });
+    if (!cevap.ok) {
+        throw new Error("TMDB hatası: " + cevap.status);
+    }
+    return cevap.json();
+}
+
+// Tek bir film kartı oluşturur
+function filmKartiOlustur(film) {
+    const kart = document.createElement("a");
+    kart.className = "film-karti";
+    kart.href = "film.html?id=" + film.id; // film detay sayfası
+    kart.dataset.id = film.id;
+
+    const poster = document.createElement("img");
+    poster.alt = film.title;
+    poster.loading = "lazy";
+    poster.src = film.poster_path
+        ? TMDB_IMG + film.poster_path
+        : "film.svg"; // posteri olmayan filmler için yedek görsel
+
+    const baslik = document.createElement("span");
+    baslik.className = "film-adi";
+    baslik.textContent = film.title;
+
+    const puan = document.createElement("span");
+    puan.className = "film-puani";
+    puan.textContent = film.vote_average
+        ? "★ " + film.vote_average.toFixed(1)
+        : "";
+
+    kart.append(poster, baslik, puan);
+    return kart;
+}
+
+// Yatay listeyi ok butonlarıyla saran kaydırma alanı (sadece bir kez kurulur)
+function kaydirmaKur(kutu) {
+    if (kutu.parentNode.classList.contains("kaydirma-alani")) return;
+    const alan = document.createElement("div");
+    alan.className = "kaydirma-alani";
+    kutu.parentNode.insertBefore(alan, kutu);
+
+    const sol = document.createElement("button");
+    sol.className = "ok-btn ok-sol";
+    sol.type = "button";
+    sol.setAttribute("aria-label", "Sola kaydır");
+    sol.innerHTML = "&#10094;";
+
+    const sag = document.createElement("button");
+    sag.className = "ok-btn ok-sag";
+    sag.type = "button";
+    sag.setAttribute("aria-label", "Sağa kaydır");
+    sag.innerHTML = "&#10095;";
+
+    alan.append(sol, kutu, sag);
+
+    function kaydir(yon) {
+        kutu.scrollBy({ left: yon * kutu.clientWidth * 0.8, behavior: "smooth" });
+    }
+    function oklariGuncelle() {
+        sol.style.visibility = kutu.scrollLeft > 5 ? "visible" : "hidden";
+        sag.style.visibility =
+            kutu.scrollLeft + kutu.clientWidth < kutu.scrollWidth - 5 ? "visible" : "hidden";
+    }
+    sol.addEventListener("click", function () { kaydir(-1); });
+    sag.addEventListener("click", function () { kaydir(1); });
+    kutu.addEventListener("scroll", oklariGuncelle);
+    window.addEventListener("resize", oklariGuncelle);
+    kutu.oklariGuncelle = oklariGuncelle;
+}
+
+// Verilen film listesini bir kutunun içine basar
+function filmleriGoster(kutuId, filmler) {
+    const kutu = document.getElementById(kutuId);
+    kutu.innerHTML = "";
+    filmler.forEach(function (film) {
+        kutu.appendChild(filmKartiOlustur(film));
+    });
+    if (kutu.classList.contains("film-listesi")) {
+        kaydirmaKur(kutu);
+        setTimeout(kutu.oklariGuncelle, 100);
+    }
+}
